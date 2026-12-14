@@ -14,7 +14,10 @@ export async function GET(
     if (!detail) {
       return new NextResponse("Meeting not found", {
         status: 404,
-        headers: { "Content-Type": "text/plain; charset=utf-8" },
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
       });
     }
 
@@ -26,12 +29,17 @@ export async function GET(
       headers: {
         "Content-Type": "text/markdown; charset=utf-8",
         "Content-Disposition": `attachment; filename="${filename}"`,
+        "Cache-Control": "no-store",
       },
     });
-  } catch {
+  } catch (error) {
+    console.error("Failed to export meeting:", error);
     return new NextResponse("Failed to export meeting", {
       status: 500,
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
     });
   }
 }

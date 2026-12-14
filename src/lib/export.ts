@@ -26,20 +26,56 @@ export function slugify(value: string): string {
     .replace(/-+$/g, "");
 }
 
+/** Continuation indent that keeps multi-line text inside the `- ` list item. */
+const CONTINUATION_INDENT = "  ";
+
+/** Normalize CRLF/CR line endings to LF. */
+function normalizeNewlines(text: string): string {
+  return text.replace(/\r\n?/g, "\n");
+}
+
+/** Collapse newlines in inline fields (e.g. owner) so they stay on one line. */
+function toSingleLine(text: string): string {
+  return normalizeNewlines(text).replace(/\n+/g, " ").trim();
+}
+
+/**
+ * Preserve line breaks inside a Markdown list item by indenting continuation
+ * lines under the bullet instead of letting them break list structure.
+ */
+function formatListText(text: string): string {
+  const lines = normalizeNewlines(text).split("\n");
+  while (lines.length > 1 && lines[lines.length - 1].trim().length === 0) {
+    lines.pop();
+  }
+  return lines
+    .map((line, index) => {
+      if (index === 0) {
+        return line;
+      }
+      return line.trim().length === 0 ? "" : `${CONTINUATION_INDENT}${line}`;
+    })
+    .join("\n");
+}
+
 /** `- \`[05:12]\` Kickoff — scope agreed` */
 function renderNoteLine(note: Note): string {
   const stamp =
-    note.atSeconds === null ? "" : ` \`[${formatElapsed(note.atSeconds)}]\``;
+    typeof note.atSeconds === "number"
+      ? ` \`[${formatElapsed(note.atSeconds)}]\``
+      : "";
+  const text = formatListText(note.text);
   const body =
-    note.kind === "note" ? note.text : `**${note.kind === "decision" ? "Decision" : "Action"}:** ${note.text}`;
+    note.kind === "note" ? text : `**${note.kind === "decision" ? "Decision" : "Action"}:** ${text}`;
   return `-${stamp} ${body}`;
 }
 
 /** `- [ ] Draft the changelog — @Ada` */
 function renderActionLine(action: ActionItem): string {
   const box = action.status === "done" ? "[x]" : "[ ]";
-  const owner = action.owner ? ` — @${action.owner}` : "";
-  return `- ${box} ${action.text}${owner}`;
+  const ownerName = action.owner ? toSingleLine(action.owner) : "";
+  const owner = ownerName ? ` — @${ownerName}` : "";
+  return `- ${box} ${formatListText(action.text)}${owner}`;
 }
 
 /**

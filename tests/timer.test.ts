@@ -46,4 +46,16 @@ describe("formatElapsed", () => {
   it("clamps negative values to 00:00", () => {
     expect(formatElapsed(-5)).toBe("00:00");
   });
+
+  it("clamps NaN to 00:00", () => {
+    expect(formatElapsed(Number.NaN)).toBe("00:00");
+  });
+
+  it("clamps Infinity to 00:00", () => {
+    expect(formatElapsed(Infinity)).toBe("00:00");
+  });
+
+  it("clamps -Infinity to 00:00", () => {
+    expect(formatElapsed(-Infinity)).toBe("00:00");
+  });
 });

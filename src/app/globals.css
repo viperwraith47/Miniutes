@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Palette — warm paper neutrals (light) */
+  --color-paper: #faf9f6;
+  --color-ink: #1d1b18;
+  --color-muted: #6f6a61;
+  --color-line: #e5e1d8;
+  --color-accent: #b45309;
+
+  /* Fonts — system sans default; mono stack for timestamps */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+}
+
+/* Dark-mode token overrides */
+.dark {
+  --color-paper: #161513;
+  --color-ink: #ece9e2;
+  --color-muted: #9b968c;
+  --color-line: #2c2a26;
+  --color-accent: #f59e0b;
+}

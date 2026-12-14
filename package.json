@@ -1,0 +1,36 @@
+{
+  "name": "miniutes",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "next": "^15",
+    "react": "^19",
+    "react-dom": "^19",
+    "better-sqlite3": "latest",
+    "zod": "^3",
+    "clsx": "^2"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "@types/node": "*",
+    "@types/react": "*",
+    "@types/react-dom": "*",
+    "@types/better-sqlite3": "*",
+    "tailwindcss": "^4",
+    "@tailwindcss/postcss": "^4",
+    "postcss": "*",
+    "vitest": "^3",
+    "eslint": "^8",
+    "eslint-config-next": "^15"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

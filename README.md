@@ -8,8 +8,8 @@ lives in one local SQLite file.
 ## Features
 
 - **Meetings home** — browse all meetings with title, date, participant count, and
-  open-action count. Create a new meeting inline and filter the list with a search
-  box.
+  open-action count. Create a new meeting inline and search from the search box,
+  which shows matching results and snippets above the meeting list.
 - **Meeting workspace** — edit the meeting's title, date, and participants in
   place; start, pause, and reset a timestamp-based meeting timer; and capture
   timestamped notes as the conversation unfolds.

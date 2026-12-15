@@ -13,17 +13,14 @@ interface MeetingRow {
   open_actions: number;
 }
 
-interface NoteMatchRow {
+interface NoteRow {
   meeting_id: string;
   note_id: string;
   text: string;
 }
 
 const MAX_SNIPPET_LENGTH = 120;
-
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (character) => `\\${character}`);
-}
+const MAX_QUERY_LENGTH = 20_000;
 
 function snippet(text: string, query: string): string {
   if (text.length <= MAX_SNIPPET_LENGTH) {
@@ -58,11 +55,11 @@ export function findMeetings(
   query: string,
 ): SearchResult[] {
   const normalizedQuery = query.trim();
-  if (!normalizedQuery) {
+  if (!normalizedQuery || normalizedQuery.length > MAX_QUERY_LENGTH) {
     return [];
   }
 
-  const likeQuery = `%${escapeLike(normalizedQuery)}%`;
+  const queryLower = normalizedQuery.toLowerCase();
   const meetings = database
     .prepare(
       `SELECT
@@ -71,43 +68,32 @@ export function findMeetings(
         (SELECT COUNT(*) FROM actions a
           WHERE a.meeting_id = m.id AND a.status = 'open') AS open_actions
       FROM meetings m
-      WHERE m.title LIKE ? ESCAPE '\\' COLLATE NOCASE
-        OR EXISTS (
-          SELECT 1 FROM json_each(m.participants) p
-          WHERE p.value LIKE ? ESCAPE '\\' COLLATE NOCASE
-        )
-        OR EXISTS (
-          SELECT 1 FROM notes n
-          WHERE n.meeting_id = m.id AND n.text LIKE ? ESCAPE '\\' COLLATE NOCASE
-        )
       ORDER BY m.date DESC, m.created_at DESC, m.id ASC`,
     )
-    .all(likeQuery, likeQuery, likeQuery) as MeetingRow[];
+    .all() as MeetingRow[];
 
   if (meetings.length === 0) {
     return [];
   }
 
-  const meetingIds = meetings.map((row) => row.id);
-  const placeholders = meetingIds.map(() => "?").join(", ");
-  const noteMatches = database
+  const notes = database
     .prepare(
       `SELECT meeting_id, id AS note_id, text
       FROM notes
-      WHERE meeting_id IN (${placeholders})
-        AND text LIKE ? ESCAPE '\\' COLLATE NOCASE
       ORDER BY created_at ASC, id ASC`,
     )
-    .all(...meetingIds, likeQuery) as NoteMatchRow[];
-  const matchesByMeeting = new Map<string, NoteMatchRow[]>();
+    .all() as NoteRow[];
+  const notesByMeeting = new Map<string, NoteRow[]>();
 
-  for (const match of noteMatches) {
-    const matches = matchesByMeeting.get(match.meeting_id) ?? [];
-    matches.push(match);
-    matchesByMeeting.set(match.meeting_id, matches);
+  for (const note of notes) {
+    if (!note.text.toLowerCase().includes(queryLower)) {
+      continue;
+    }
+    const matchingNotes = notesByMeeting.get(note.meeting_id) ?? [];
+    matchingNotes.push(note);
+    notesByMeeting.set(note.meeting_id, matchingNotes);
   }
 
-  const queryLower = normalizedQuery.toLowerCase();
   const results: SearchResult[] = [];
 
   for (const row of meetings) {
@@ -124,8 +110,8 @@ export function findMeetings(
       }
     }
 
-    for (const match of matchesByMeeting.get(row.id) ?? []) {
-      matches.push({ noteId: match.note_id, snippet: snippet(match.text, normalizedQuery) });
+    for (const note of notesByMeeting.get(row.id) ?? []) {
+      matches.push({ noteId: note.note_id, snippet: snippet(note.text, normalizedQuery) });
     }
 
     if (matches.length === 0) {

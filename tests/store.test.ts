@@ -155,11 +155,17 @@ describe("validation", () => {
     await expect(updateMeeting(meeting.id, emptyMeetingPatch)).rejects.toThrow(
       "No meeting changes supplied",
     );
+    const undefinedMeetingPatch = { title: undefined };
+    await expect(updateMeeting(meeting.id, undefinedMeetingPatch)).rejects.toThrow(
+      "No meeting changes supplied",
+    );
     const unknownMeetingPatch = { title: "Renamed", extra: true };
     await expect(updateMeeting(meeting.id, unknownMeetingPatch)).rejects.toThrow();
     await expect(updateMeeting("missing", { title: "Renamed" })).rejects.toThrow(
       "Meeting not found",
     );
+    const mixedMeetingPatch = { title: "Renamed", date: undefined };
+    expect((await updateMeeting(meeting.id, mixedMeetingPatch)).title).toBe("Renamed");
 
     await expect(addNote(meeting.id, { text: "  ", kind: "note" })).rejects.toThrow(
       "Note text is required",
@@ -174,6 +180,9 @@ describe("validation", () => {
       addNote(meeting.id, { text: "Fractional", kind: "note", atSeconds: 1.5 }),
     ).rejects.toThrow();
     await expect(
+      addNote(meeting.id, { text: "Huge", kind: "note", atSeconds: 1e21 }),
+    ).rejects.toThrow();
+    await expect(
       addNote(meeting.id, { text: "Owner too long", kind: "action", owner: "a".repeat(201) }),
     ).rejects.toThrow();
 
@@ -182,9 +191,15 @@ describe("validation", () => {
     await expect(updateNote(note.id, emptyNotePatch)).rejects.toThrow(
       "No note changes supplied",
     );
+    const undefinedNotePatch = { text: undefined };
+    await expect(updateNote(note.id, undefinedNotePatch)).rejects.toThrow(
+      "No note changes supplied",
+    );
     const unknownNotePatch = { text: "Changed", extra: true };
     await expect(updateNote(note.id, unknownNotePatch)).rejects.toThrow();
     await expect(updateNote("missing", { text: "Changed" })).rejects.toThrow("Note not found");
+    const mixedNotePatch = { text: "Changed", kind: undefined };
+    expect((await updateNote(note.id, mixedNotePatch)).text).toBe("Changed");
 
     await expect(addAction(meeting.id, { text: "   " })).rejects.toThrow(
       "Action text is required",
@@ -365,5 +380,18 @@ describe("notes and actions", () => {
     expect(await getNote(note.id)).toBeNull();
     await deleteAction(action.id);
     expect(await getAction(action.id)).toBeNull();
+  });
+
+  it("does not write notes or linked actions when the meeting is missing", async () => {
+    await expect(
+      addNote("missing", { text: "Missing", kind: "action", owner: "Ada" }),
+    ).rejects.toThrow("Meeting not found");
+    await expect(addAction("missing", { text: "Missing" })).rejects.toThrow(
+      "Meeting not found",
+    );
+    expect(database.prepare("SELECT COUNT(*) AS count FROM notes").get()).toEqual({ count: 0 });
+    expect(database.prepare("SELECT COUNT(*) AS count FROM actions").get()).toEqual({
+      count: 0,
+    });
   });
 });

@@ -73,6 +73,54 @@ describe("searchMeetings", () => {
       openActions: 1,
     });
   });
+
+  it("matches non-ASCII text case-insensitively in titles, participants, and notes", async () => {
+    const titleMeeting = await createMeeting({ title: "CAFÉ planning" });
+    const participantMeeting = await createMeeting({
+      title: "Sync",
+      participants: ["ÜBER Owner"],
+    });
+    const noteMeeting = await createMeeting({ title: "Agenda" });
+    const note = await addNote(noteMeeting.id, { text: "CAFÉ agenda", kind: "note" });
+
+    const cafeResults = await searchMeetings("café");
+    expect(cafeResults.map((result) => result.meeting.id).sort()).toEqual(
+      [titleMeeting.id, noteMeeting.id].sort(),
+    );
+    expect(cafeResults.find((result) => result.meeting.id === titleMeeting.id)?.matches).toEqual([
+      { noteId: null, snippet: "CAFÉ planning" },
+    ]);
+    expect(cafeResults.find((result) => result.meeting.id === noteMeeting.id)?.matches).toEqual([
+      { noteId: note.id, snippet: "CAFÉ agenda" },
+    ]);
+
+    const participantResults = await searchMeetings("über");
+    expect(participantResults).toHaveLength(1);
+    expect(participantResults[0].meeting.id).toBe(participantMeeting.id);
+    expect(participantResults[0].matches).toEqual([{ noteId: null, snippet: "ÜBER Owner" }]);
+  });
+
+  it("returns no results for oversized queries without throwing", async () => {
+    await createMeeting({ title: "Roadmap" });
+    await expect(searchMeetings("z".repeat(50_000))).resolves.toEqual([]);
+    await expect(searchMeetings("%".repeat(50_000))).resolves.toEqual([]);
+    await expect(searchMeetings("a".repeat(20_000))).resolves.toEqual([]);
+  });
+
+  it("tolerates corrupt participants JSON without throwing", async () => {
+    const meeting = await createMeeting({ title: "Good title", participants: ["Ada"] });
+    await addNote(meeting.id, { text: "Good note", kind: "note" });
+    database
+      .prepare("UPDATE meetings SET participants = ? WHERE id = ?")
+      .run("{not-json", meeting.id);
+
+    const results = await searchMeetings("good");
+    expect(results).toHaveLength(1);
+    expect(results[0].meeting.id).toBe(meeting.id);
+    expect(results[0].meeting.participants).toEqual([]);
+    await expect(searchMeetings("ada")).resolves.toEqual([]);
+    await expect(searchMeetings("zzz")).resolves.toEqual([]);
+  });
 });
 
 describe("search snippets", () => {

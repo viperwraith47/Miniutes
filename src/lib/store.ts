@@ -94,12 +94,21 @@ const meetingPatchSchema = z
     participants: participantsSchema.optional(),
   })
   .strict()
-  .refine((patch) => Object.keys(patch).length > 0, "No meeting changes supplied");
+  .refine(
+    (patch) => Object.values(patch).some((value) => value !== undefined),
+    "No meeting changes supplied",
+  );
 const noteKindSchema = z.enum(["note", "decision", "action"]);
 const noteInputSchema = z.object({
   text: z.string().trim().min(1, "Note text is required").max(20_000),
   kind: noteKindSchema,
-  atSeconds: z.number().int().nonnegative().nullable().optional(),
+  atSeconds: z
+    .number()
+    .int()
+    .nonnegative()
+    .max(Number.MAX_SAFE_INTEGER)
+    .nullable()
+    .optional(),
   owner: noteOwnerSchema,
 });
 const notePatchSchema = z
@@ -108,7 +117,10 @@ const notePatchSchema = z
     kind: noteKindSchema.optional(),
   })
   .strict()
-  .refine((patch) => Object.keys(patch).length > 0, "No note changes supplied");
+  .refine(
+    (patch) => Object.values(patch).some((value) => value !== undefined),
+    "No note changes supplied",
+  );
 const actionInputSchema = z.object({
   text: z.string().trim().min(1, "Action text is required").max(20_000),
   owner: ownerSchema,

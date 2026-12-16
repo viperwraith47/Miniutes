@@ -48,7 +48,8 @@ export function getDatabase(): BetterSqlite3.Database {
     return cached;
   }
 
-  const dataDirectory = path.join(process.cwd(), "data");
+  const dataDirectory =
+    process.env.MINIUTES_DATA_DIR ?? path.join(process.cwd(), "data");
   mkdirSync(dataDirectory, { recursive: true });
 
   const database = new BetterSqlite3(path.join(dataDirectory, "miniutes.db"));

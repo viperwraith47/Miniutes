@@ -72,6 +72,21 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
 | `npm test` | Run the Vitest unit test suite once |
+| `./build.sh` | Build and package the macOS desktop app as `dist/Miniutes.dmg` |
+
+### Desktop app (macOS)
+
+`./build.sh` wraps the production build in an [Electron](https://www.electronjs.org/) desktop app and packages it with `electron-builder`:
+
+```text
+Miniutes.dmg
+└── Miniutes.app        # double-click to launch; no Node.js required
+    └── Contents/Resources/serve   # bundled standalone Next.js server
+```
+
+- The SQLite database is created on first launch under `~/Library/Application Support/Miniutes/data/` — nothing is written into the app bundle.
+- The bundle is unsigned, so macOS Gatekeeper may ask you to right-click the app and choose **Open** the first time.
+- Requires macOS and Node.js 20+ to build (Node 26 verified).
 
 ### Using Miniutes
 

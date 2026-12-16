@@ -5,6 +5,10 @@ node_modules/
 .next/
 out/
 
+# desktop packaging
+dist/
+staging/
+
 # misc
 .DS_Store
 *.pem

@@ -1,51 +1,62 @@
-# Miniutes
+# 🗒️ Miniutes — local-first meeting minutes
 
-**Miniutes** is a local-first meeting-minutes app. Run a meeting with a running
-timer, drop timestamped notes, decisions, and action items as they happen, and
-export clean Markdown afterwards. Single user, no accounts, no cloud — everything
-lives in one local SQLite file.
+<p align="center">
+  <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js%2015-black?style=flat-square&logo=nextdotjs&logoColor=white" />
+  <img alt="React 19" src="https://img.shields.io/badge/React%2019-61DAFB?style=flat-square&logo=react&logoColor=black" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+  <img alt="Tailwind CSS v4" src="https://img.shields.io/badge/Tailwind%20CSS%20v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" />
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white" />
+  <img alt="Vitest" src="https://img.shields.io/badge/Vitest-729B1B?style=flat-square&logo=vitest&logoColor=white" />
+  <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" />
+</p>
 
-## Features
+**Miniutes** is a local-first meeting-minutes app: run your meeting with a timer, capture timestamped notes, decisions, and action items as they happen, and export clean Markdown when you're done. Single user, no accounts, no cloud — everything lives in one local SQLite file.
 
-- **Meetings home** — browse all meetings with title, date, participant count, and
-  open-action count. Create a new meeting inline and search from the search box,
-  which shows matching results and snippets above the meeting list.
-- **Meeting workspace** — edit the meeting's title, date, and participants in
-  place; start, pause, and reset a timestamp-based meeting timer; and capture
-  timestamped notes as the conversation unfolds.
-- **Minutes stream** — a chronological feed of notes, decisions, and actions.
-  Decisions and actions carry distinct badges, timestamps render in monospace
-  (`[MM:SS]` or `[H:MM:SS]`), and entries can be removed with an inline
-  confirmation.
-- **Actions with owners** — adding a note of kind `action` also opens a linked
-  action item (with an optional owner). Action items are grouped with open items
-  first and completed items below with strikethrough, and can be toggled between
-  open and done.
-- **Search** — case-insensitive search across meeting titles, participants, and
-  note text, returning matched snippets.
-- **Markdown export** — one-click download of a meeting as a formatted `.md` file
-  with its minutes and an action-item checklist.
-- **Dark / light theme** — follows the system preference by default, with a header
-  toggle persisted in `localStorage`.
+---
 
-## Tech stack
+## ✨ Features
 
-| Concern    | Choice |
-|------------|--------|
-| Framework  | Next.js 15 (App Router) + React 19 |
-| Language   | TypeScript, `strict: true` |
-| Styling    | Tailwind CSS v4 (`@theme` tokens in `src/app/globals.css`) |
-| Database   | SQLite via `better-sqlite3` (`data/miniutes.db`) |
-| Validation | `zod` |
-| Utilities  | `clsx` |
-| Tests      | Vitest |
-| Lint       | ESLint (`eslint-config-next`) |
+- **⏱️ Meeting timer** — start, pause, and reset a running timer that stamps every entry with elapsed time (`[MM:SS]`, or `[H:MM:SS]` past an hour).
+- **📝 Timestamped minutes stream** — a chronological feed of notes, decisions, and actions, each with a distinct badge and an inline delete confirmation.
+- **✅ Actions with owners** — an `action` note spawns a linked action item with an optional owner; open items sit on top, done items are struck through below, and you can toggle either way.
+- **🔍 Search with snippets** — case-insensitive matching across meeting titles, participants, and note text, returning matched snippets above the meeting list.
+- **📤 Markdown export** — one click downloads the meeting as a formatted `.md` file: metadata, timestamped minutes, and an action-item checklist.
+- **🌗 System-aware theme** — follows your OS preference by default, with a light / dark / system toggle persisted in `localStorage`.
 
-Node.js 20 or newer is required.
+## 🛠️ How It Works
 
-## Getting started
+```
+┌──────────────┐   ┌──────────────┐   ┌──────────────────────┐   ┌──────────────────┐
+│ 1. New meeting │──▶│ 2. Run timer  │──▶│ 3. Capture minutes   │──▶│ 4. Track actions  │
+│ (home page)     │   │ (start/pause) │   │ notes · decisions ·  │   │ open → done       │
+└──────────────┘   └──────────────┘   │ actions, timestamped │   └──────────────────┘
+                                                        │                      │
+                                                        ▼                      ▼
+                                            ┌──────────────────────────────────────┐
+                                            │ Everything lives in one local SQLite  │
+                                            │ file — data/miniutes.db (no cloud)     │
+                                            └──────────────────────────────────────┘
+                                            │
+                                            ▼
+                                            ┌──────────────────────┐
+                                            │ 5. Export Markdown    │
+                                            │ .md with minutes +    │
+                                            │ action-item checklist  │
+                                            └──────────────────────┘
+```
 
-Install dependencies and start the development server:
+### Under the hood
+
+- **Next.js 15 (App Router) + React 19** with server components and server actions (`src/app/actions.ts`) wrapping a thin storage layer; TypeScript in `strict` mode throughout.
+- **SQLite via `better-sqlite3`** at `data/miniutes.db`, created and migrated on first run, with WAL journaling and foreign-key cascades (deleting a meeting removes its notes and actions).
+- **Search** runs a single parameterized query across titles, participants, and notes, then builds match snippets around hits.
+- **The timer** is a client component built on pure helpers (`formatElapsed`) that clamp invalid values and never render `NaN`.
+- **The theme** is applied by an inline head script before paint, so there's no flash of the wrong theme.
+- **Validation and tests** — inputs are parsed with `zod`; the store, search, export, and timer logic are covered by a Vitest suite.
+
+## 🚀 Build and Run
+
+Requires **Node.js 20 or newer**.
 
 ```bash
 npm install
@@ -53,8 +64,6 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-Available scripts:
 
 | Command | Description |
 |---------|-------------|
@@ -64,44 +73,17 @@ Available scripts:
 | `npm run lint` | Run ESLint |
 | `npm test` | Run the Vitest unit test suite once |
 
-## Data storage
+### Using Miniutes
 
-Everything is stored locally in a single SQLite database at `data/miniutes.db`.
-The file is created automatically on first use along with the `data/` directory,
-and is gitignored — only `data/.gitkeep` is tracked. The database is opened with
-`PRAGMA foreign_keys = ON` and `journal_mode = WAL`; deleting a meeting cascades
-to its notes and action items.
+1. **Create a meeting** — from the home page, open the "New meeting" form, enter a title (optionally a date and participants), and submit.
+2. **Run the timer** — press **Start** when the meeting begins; **Pause** freezes elapsed time and **Reset** returns it to zero.
+3. **Capture minutes** — type in the quick-add composer, pick a kind (`note`, `decision`, or `action`), add an optional owner for actions, and press **Enter** (or **Shift+Enter** for a newline). Actions automatically create a linked open action item.
+4. **Track action items** — toggle actions open/done from the action list; remove any entry or action with its inline delete confirmation.
+5. **Search** — type in the home page search box to find meetings by title, participant, or note text, with matching snippets shown per result.
+6. **Export** — hit the export button on a meeting page to download its `.md` file.
+7. **Switch themes** — the header button cycles System → Light → Dark; your choice is saved under the `miniutes-theme` key.
 
-To start fresh, stop the server and delete `data/miniutes.db` (and any WAL
-sidecar files `miniutes.db-wal` / `miniutes.db-shm`); the schema is recreated on
-the next request.
-
-## Usage guide
-
-1. **Create a meeting** — on the home page, open the "New meeting" form, enter a
-   title (and optionally a date and participants), and submit. The meeting appears
-   in the list and links to `/meetings/<id>`.
-2. **Run the timer** — on the meeting page, press **Start** when the meeting
-   begins. **Pause** freezes the elapsed time and **Reset** returns it to zero.
-   New entries are stamped with the elapsed time while the timer has been started.
-3. **Compose notes, decisions, and actions** — use the quick-add composer: type
-   your text, pick a kind (`note`, `decision`, or `action`), and for actions add an
-   optional owner. Press **Enter** to save (or **Shift+Enter** for a newline). An
-   action entry automatically creates a linked open action item.
-4. **Track action items** — toggle an action between open and done from the
-   action list; done items move below open ones and are struck through. Remove an
-   entry or action using its inline delete confirmation.
-5. **Search** — type in the home page search box to find meetings by title,
-   participant, or note text. Matching snippets are shown with each result.
-6. **Export Markdown** — use the export button on a meeting page to download the
-   meeting as a `.md` file containing its metadata, timestamped minutes stream, and
-   action-item checklist.
-7. **Toggle the theme** — the theme button in the header cycles through System,
-   Light, and Dark. Your choice is saved under the `miniutes-theme` key in
-   `localStorage`, and an inline head script applies the theme before paint to
-   avoid a flash on load.
-
-## Project structure
+### Project structure
 
 ```text
 src/
@@ -124,8 +106,13 @@ tests/                         # Vitest unit tests
 data/                          # local SQLite database (gitignored; data/.gitkeep tracked)
 ```
 
-## Scope
+## 🔐 Privacy and Licensing
 
-Miniutes is intentionally small: single-user, offline-first, and local-only.
-Accounts, multi-user collaboration, realtime sync, cloud storage, audio
-recording/transcription, and internationalization are out of scope.
+- **Your data stays on your machine.** No accounts, no cloud, no telemetry — all meetings, notes, and actions live in a single local SQLite file at `data/miniutes.db` (gitignored).
+- The theme preference is stored only in `localStorage` under `miniutes-theme`.
+- To start fresh, stop the server and delete `data/miniutes.db` (plus any `-wal` / `-shm` sidecars); the schema is recreated on the next request.
+- Miniutes is released under the [MIT License](LICENSE).
+
+## 🤝 Credits
+
+Built with [Next.js](https://nextjs.org/), [React](https://react.dev/), [Tailwind CSS](https://tailwindcss.com/), [better-sqlite3](https://github.com/WiseLibs/better-sqlite3), [zod](https://zod.dev/), and [Vitest](https://vitest.dev/).
